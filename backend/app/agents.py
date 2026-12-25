@@ -47,13 +47,24 @@ AGENTS = {
 
 async def run_agent(kind: str, idea: str, context: dict) -> dict:
     schema, task = AGENTS[kind]
-    async with AsyncOpenAI(timeout=120) as client:
-        r = await client.responses.parse(
+    system = f"Tu es un consultant en startups. Réponds en français. N'invente pas de chiffres. {task}"
+    user = json.dumps({"idee": idea, "analyses_precedentes": context}, ensure_ascii=False)
+
+    async with AsyncOpenAI(
+            api_key=os.environ["OPENAI_API_KEY"],
+            base_url=os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
+            timeout=120,
+    ) as client:
+        response = await client.chat.completions.parse(
             model=os.environ["OPENAI_MODEL"],
-            instructions=f"Tu es un consultant en startups. Réponds en français. N'invente pas de chiffres. {task}",
-            input=json.dumps({"idee": idea, "analyses_precedentes": context}, ensure_ascii=False),
-            text_format=schema,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            response_format=schema,
         )
-    if r.output_parsed is None:
+
+    result = response.choices[0].message.parsed
+    if result is None:
         raise ValueError("Réponse vide")
-    return r.output_parsed.model_dump()
+    return result.model_dump()
