@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:17
+    ports: ["127.0.0.1:5433:5432"]
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: startup}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "startup"]
+      interval: 3s
+      retries: 20
+  api:
+    build: ./backend
+    env_file: .env
+    environment: {DATABASE_URL: "postgresql+asyncpg://app:app@db/startup"}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+volumes: {pgdata: {}}

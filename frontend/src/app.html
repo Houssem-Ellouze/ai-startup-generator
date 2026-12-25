@@ -1,0 +1,51 @@
+<header><strong>AI Startup Generator</strong>@if (logged) {<button class="ghost" (click)="logout()">Se déconnecter</button>}</header>
+<p class="message" role="alert">{{ message }}</p>
+@if (!logged) {
+  <main class="hero">
+    <h1>Launch Your Dream Startup</h1>
+    <p>Transform your business ideas into reality with AI-powered tools for research, planning, strategy and execution.</p>
+    <input type="email" [(ngModel)]="email" placeholder="Email" aria-label="Email">
+    <input type="password" [(ngModel)]="password" placeholder="Mot de passe (8 caractères min.)" aria-label="Mot de passe">
+    <div><button (click)="sign('register')">Créer un compte</button> <button class="ghost" (click)="sign('login')">Se connecter</button></div>
+  </main>
+} @else {
+  <main class="layout">
+    <aside>
+      <input [(ngModel)]="title" placeholder="Nom du projet" aria-label="Nom du projet">
+      <textarea [(ngModel)]="idea" rows="5" placeholder="Décrivez votre idée" aria-label="Idée"></textarea>
+      <button (click)="create()">Créer le projet</button>
+      @for (p of projects; track p.id) {<button class="ghost" [class.active]="p.id === current?.id" (click)="open(p)">{{ p.title }}</button>}
+    </aside>
+    <div>
+      @if (current) {
+        <h2>{{ current.title }}</h2><p>{{ current.idea }}</p>
+        <button class="ghost" (click)="pdf()">Exporter en PDF</button>
+        @for (s of sections; track s.type) {
+          <section>
+            <h3>{{ s.label }}</h3>
+            <button [disabled]="gen(s.type)?.status === 'pending'" (click)="generate(s.type)">
+              {{ gen(s.type)?.status === 'pending' ? 'Génération en cours…' : 'Générer' }}</button>
+            @if (gen(s.type); as g) {
+              @if (g.error) {<p class="message">{{ g.error }}</p>}
+              @if (editing === s.type) {
+                <textarea [(ngModel)]="draft" rows="16" aria-label="Contenu JSON"></textarea>
+                <button (click)="save()">Enregistrer</button>
+              } @else if (g.content && g.status !== 'pending') {
+                <button class="ghost" (click)="edit(g)">Modifier</button>
+                @for (f of g.content | keyvalue: original; track f.key) {
+                  <h4>{{ label(f.key) }}</h4>
+                  @if (isList(f.value)) {
+                    <ul>@for (v of f.value; track $index) {
+                      @if (v.nom) {<li><b>{{ v.nom }}</b> ({{ v.duree }})<br>Objectifs : {{ v.objectifs.join(', ') }}<br>Livrables : {{ v.livrables.join(', ') }}</li>}
+                      @else {<li>{{ v }}</li>}
+                    }</ul>
+                  } @else {<p>{{ f.value }}</p>}
+                }
+              }
+            }
+          </section>
+        }
+      } @else {<p>Créez un projet ou choisissez-en un pour lancer les analyses.</p>}
+    </div>
+  </main>
+}
